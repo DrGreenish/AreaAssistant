@@ -13,7 +13,7 @@ BRAIN.load(weights);
 let pass = 0; const fail = [];
 for (const it of testset.items) {
   let got = null;
-  try { const r = BRAIN.search(rows, it.q); const t = (r.match || [])[0]; got = t ? [t.store || '', t.area || t.hood || '', t.n || ''] : null; } catch (e) { got = ['ERR', String(e.message || e)]; }
+  try { const r = BRAIN.rank(rows, it.q); const t = (r.match || [])[0]; got = t ? [t.store || '', t.area || t.hood || '', t.n || ''] : null; } catch (e) { got = ['ERR', String(e.message || e)]; }
   if (JSON.stringify(got) === JSON.stringify(it.expect)) pass++; else fail.push({ q: it.q, expect: it.expect, got });
 }
 const total = testset.items.length;
