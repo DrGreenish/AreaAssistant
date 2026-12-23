@@ -98,6 +98,12 @@ return {match:match,kind:match.length?'contains':'none',hint:hint}
 function searchWithFallback(rows,q){try{var r=brainSearch(rows,q);if(!r||!r.match||!r.match.length){var o=searchOld(rows,q);if(o&&o.match&&o.match.length)return o;}return r;}catch(e){return searchOld(rows,q);}}
 
 
+function areaRank_(list,qtext){try{if(!list||list.length<2)return list;var STOP={و:1,في:1,فى:1,من:1,على:1,عن:1,الى:1,'إلى':1,شارع:1,'ش':1,عمارة:1,عماره:1,برج:1,'الارضى':1,'الأرضي':1,'الارضي':1,الدور:1,بجوار:1,امام:1,'أمام':1,خلف:1,عند:1,مدخل:1,بوابه:1,بوابة:1,كمبوند:1,كومباوند:1,عايز:1};var toks=norm(qtext).split(/\s+/).filter(function(t){return t.length>=3&&!/^[0-9\u0660-\u0669]+$/.test(t)&&!STOP[t]});if(!toks.length)return list;var sets={};toks.forEach(function(t){var s=list.filter(function(r){return [r.area,r.hood,r.street].some(function(x){return norm(x).indexOf(t)>=0})});if(s.length&&s.length<list.length)sets[t]=s});var keys=Object.keys(sets);if(!keys.length)return list;keys.sort(function(a,b){return sets[a].length-sets[b].length});var pick=sets[keys[0]];if(!pick||!pick.length||pick.length===list.length)return list;var seen=new Set(pick);return pick.concat(list.filter(function(r){return !seen.has(r)}));}catch(e){return list}}
+
+/* النتيجة النهائية = ترتيب المحرك ثم areaRank_ (نفس ترتيب الصفحة). قاعدة طلخا فلتر وقت التشغيل وبره المخ. */
+function rank(rows,q){var r=searchWithFallback(rows,q);var m=(r&&r.match)?r.match:[];try{m=areaRank_(m,q);}catch(e){}return {match:m,kind:r&&r.kind,conf:r&&r.conf,dbg:r&&r.dbg};}
+
+
 /* ---- الواجهة ---- */
 function load(obj){
   if(!obj)return {ok:false,reason:'مفيش ملف'};
@@ -136,7 +142,7 @@ function explain(rows,q){
   });
   return {top:top,contrib:out};
 }
-var API={load:load,reset:reset,weights:weights,search:searchWithFallback,score:score,ablate:ablate,explain:explain,DEFAULTS:DEFAULTS,norm:norm};
+var API={load:load,reset:reset,weights:weights,search:searchWithFallback,rank:rank,score:score,ablate:ablate,explain:explain,DEFAULTS:DEFAULTS,norm:norm};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 root.BRAIN=API;
 })(typeof globalThis!=='undefined'?globalThis:this);
